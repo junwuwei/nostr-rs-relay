@@ -8,29 +8,29 @@ jobs:
     runs-on: ubuntu-24.04 
 
     steps:
-    # 1. 🔍 核心修复：直接使用官方推荐的安全方式拉取官方中继器源码，不再使用手写命令行
+    # 1. 安全拉取官方中继器源码
     - name: Checkout Nostr-Rs-Relay Source
       uses: actions/checkout@v4
       with:
         repository: 'scsibug/nostr-rs-relay'
-        fetch-depth: 1 # 只拉取最新一层提交，大幅加快下载和编译速度
+        fetch-depth: 1 
 
-    # 2. 精准配置目标平台架构：x86_64-unknown-linux-gnu
+    # 2. 配置目标平台架构：x86_64-unknown-linux-gnu
     - name: Set up Rust & Target
       uses: dtolnay/rust-toolchain@stable
       with:
         targets: x86_64-unknown-linux-gnu
 
-    # 3. 安装依赖（Debian 13 对应的标准 x86_64 GCC 编译环境）
-    - name: Install Compilers
+    # 3. 🔍 核心修复：安装 GCC 编译器的同时，安装 protoc 编译器（protobuf-compiler）
+    - name: Install Compilers and Protobuf
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc g++
+        sudo apt-get install -y gcc g++ protobuf-compiler
 
-    # 4. 执行极度精简编译（移除不必要的监控模块与实验功能，最大化压榨 512MB 内存服务器的性能）
+    # 4. 执行针对 512MB 内存机器的精简编译
     - name: Run Cargo Build
       run: |
-        # ⚠️ 核心修复：因为直接 checkout，当前已经是源码根目录，不需要再执 cd upstream 了
+        # --no-default-features 关闭不需要的 Postgres 重型存储
         cargo build --release --target x86_64-unknown-linux-gnu --no-default-features
 
     # 5. 上传最终产物
