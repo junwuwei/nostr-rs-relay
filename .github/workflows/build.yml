@@ -5,18 +5,15 @@ on:
 
 jobs:
   build:
-    # ⚠️ 核心调优：使用 ubuntu-24.04 作为编译机，因为它的 glibc 版本更接近你的 Debian 13
-    # 这样编译出的二进制文件绝对能完美向后兼容你的系统，不会报任何 GLIBC 版本未找到的错误
     runs-on: ubuntu-24.04 
 
     steps:
-    - name: Checkout Code
+    # 1. 🔍 核心修复：直接使用官方推荐的安全方式拉取官方中继器源码，不再使用手写命令行
+    - name: Checkout Nostr-Rs-Relay Source
       uses: actions/checkout@v4
-
-    # 1. 克隆官方最新稳定的 nostr-rs-relay 源码
-    - name: Clone Upstream Repository
-      run: |
-        git clone https://github.com upstream
+      with:
+        repository: 'scsibug/nostr-rs-relay'
+        fetch-depth: 1 # 只拉取最新一层提交，大幅加快下载和编译速度
 
     # 2. 精准配置目标平台架构：x86_64-unknown-linux-gnu
     - name: Set up Rust & Target
@@ -33,8 +30,7 @@ jobs:
     # 4. 执行极度精简编译（移除不必要的监控模块与实验功能，最大化压榨 512MB 内存服务器的性能）
     - name: Run Cargo Build
       run: |
-        cd upstream
-        # --no-default-features 会默认采用轻量级的 SQLite 作为引擎，并将内存占用压到最低
+        # ⚠️ 核心修复：因为直接 checkout，当前已经是源码根目录，不需要再执 cd upstream 了
         cargo build --release --target x86_64-unknown-linux-gnu --no-default-features
 
     # 5. 上传最终产物
@@ -42,4 +38,4 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: nostr-rs-relay-debian13-x86_64
-        path: upstream/target/x86_64-unknown-linux-gnu/release/nostr-rs-relay
+        path: target/x86_64-unknown-linux-gnu/release/nostr-rs-relay
